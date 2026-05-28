@@ -56,7 +56,7 @@ export default function AlertFeed() {
                         {d.vehicle_type && (
                           <div className="flex items-center gap-1.5">
                             <span style={{ fontSize: 10, color: "#5a5a5a" }}>Vehicle:</span>
-                            <span style={{ fontSize: 10, color: "#cccccc" capitalize }}>{d.vehicle_type}</span>
+                            <span style={{ fontSize: 10, color: "#cccccc", textTransform: "capitalize" }}>{d.vehicle_type}</span>
                           </div>
                         )}
                         {d.fine_amount && (

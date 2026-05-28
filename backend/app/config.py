@@ -21,6 +21,8 @@ class Settings(BaseSettings):
     smtp_user: str = ""
     smtp_password: str = ""
     smtp_from: str = ""
+    # Demo mode — if True, assigns demo plates when OCR fails
+    demo_mode: bool = False
 
     class Config:
         env_file = ".env"

@@ -26,6 +26,21 @@ const statusStyle: Record<string, { bg: string; color: string }> = {
 
 const statusOptions = ["pending", "reviewed", "resolved", "dismissed", "paid", "sent"] as const;
 
+function fmtFine(amount?: number): string {
+  if (!amount) return "—";
+  return `Rs. ${Number(amount).toLocaleString("en-IN")}`;
+}
+
+function fmtPlate(plate?: string): string {
+  if (!plate || plate === "Not Detected") return "Not Detected";
+  return plate;
+}
+
+function fmtOwner(name?: string): string {
+  if (!name || name === "Unknown / Not Registered" || name === "Unknown") return "Demo Owner Pending";
+  return name;
+}
+
 export default function ViolationTable() {
   const { violations, setViolations } = useStore();
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -55,11 +70,13 @@ export default function ViolationTable() {
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Failed to send notice";
       if (msg.includes("SMTP not configured")) {
-        toast.error("SMTP not configured. Add email settings in backend .env");
+        toast.error("SMTP not configured — add SMTP settings to backend .env");
       } else if (msg.includes("No owner email")) {
         toast.error("No email on record for this vehicle owner");
+      } else if (msg.includes("Backend not reachable")) {
+        toast.error("Backend not reachable. Start the FastAPI server.");
       } else {
-        toast.error(msg);
+        toast.error(msg.slice(0, 120));
       }
     } finally {
       setSendingId(null);
@@ -71,8 +88,13 @@ export default function ViolationTable() {
     try {
       await api.reports.downloadChallan(id, plate);
       toast.success("Challan downloaded");
-    } catch {
-      toast.error("Failed to generate challan");
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Failed to generate challan";
+      if (msg.includes("Backend not reachable")) {
+        toast.error("Backend not reachable. Start the FastAPI server.");
+      } else {
+        toast.error("Failed to generate challan");
+      }
     } finally {
       setChallanId(null);
     }
@@ -111,6 +133,8 @@ export default function ViolationTable() {
               {violations.slice(0, 20).map((v, i) => {
                 const tc = typeColor[v.violation_type] || { bg: "rgba(136,136,136,0.1)", color: "#888888" };
                 const sc = statusStyle[v.status] || statusStyle.pending;
+                const plate = fmtPlate(v.plate_number);
+                const owner = fmtOwner(v.owner_name);
                 return (
                   <motion.tr key={v.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }}
                     transition={{ delay: i * 0.02 }}
@@ -132,29 +156,49 @@ export default function ViolationTable() {
                       )}
                     </td>
 
-                    <td className="px-4 py-3" style={{ fontFamily: "JetBrains Mono, monospace", color: "#faff69", fontSize: 11 }}>
-                      {v.plate_number || "—"}
+                    {/* Plate */}
+                    <td className="px-4 py-3" style={{ fontFamily: "JetBrains Mono, monospace", fontSize: 11 }}>
+                      <div style={{ color: plate === "Not Detected" ? "#5a5a5a" : "#faff69" }}>
+                        {plate}
+                      </div>
+                      {v.is_demo_data && (
+                        <div style={{ fontSize: 9, color: "#fb923c", marginTop: 1 }}>Demo mapped</div>
+                      )}
                     </td>
+
+                    {/* Type */}
                     <td className="px-4 py-3">
                       <span style={{ ...tc, padding: "2px 7px", borderRadius: 4, fontSize: 10, fontWeight: 600, whiteSpace: "nowrap" }}>
                         {v.violation_type.replace(/_/g, " ").toUpperCase()}
                       </span>
                     </td>
-                    <td className="px-4 py-3" style={{ color: "#cccccc", maxWidth: 120 }}>
-                      <div className="truncate">{v.owner_name || "Unknown"}</div>
+
+                    {/* Owner */}
+                    <td className="px-4 py-3" style={{ maxWidth: 130 }}>
+                      <div className="truncate" style={{ color: owner === "Demo Owner Pending" ? "#5a5a5a" : "#cccccc", fontSize: 11 }}>
+                        {owner}
+                      </div>
                       {v.owner_phone && (
-                        <div className="text-[10px] text-slate-500 truncate">{v.owner_phone}</div>
+                        <div className="text-[10px] truncate" style={{ color: "#5a5a5a" }}>{v.owner_phone}</div>
                       )}
                     </td>
+
+                    {/* Fine */}
                     <td className="px-4 py-3 font-bold" style={{ color: "#faff69", whiteSpace: "nowrap" }}>
-                      {v.fine_amount ? `₹${(v.fine_amount as number).toLocaleString()}` : "—"}
+                      {fmtFine(v.fine_amount)}
                     </td>
+
+                    {/* Speed */}
                     <td className="px-4 py-3" style={{ color: "#cccccc" }}>
-                      {v.speed ? `${(v.speed as number).toFixed(0)} km/h` : "—"}
+                      {v.speed ? `${Number(v.speed).toFixed(0)} km/h` : "—"}
                     </td>
+
+                    {/* Location */}
                     <td className="px-4 py-3" style={{ color: "#888888", maxWidth: 100 }}>
                       <div className="truncate">{v.location || "—"}</div>
                     </td>
+
+                    {/* Time */}
                     <td className="px-4 py-3" style={{ color: "#5a5a5a", fontFamily: "JetBrains Mono, monospace", fontSize: 10, whiteSpace: "nowrap" }}>
                       {new Date(v.timestamp).toLocaleString("en-IN", { dateStyle: "short", timeStyle: "short" })}
                     </td>
@@ -178,7 +222,6 @@ export default function ViolationTable() {
                     {/* Actions */}
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-1.5">
-                        {/* Download Challan */}
                         <button
                           onClick={() => handleChallan(v.id, v.plate_number)}
                           disabled={challanId === v.id}
@@ -190,7 +233,6 @@ export default function ViolationTable() {
                             : <Download className="w-3.5 h-3.5" />
                           }
                         </button>
-                        {/* Send Notice */}
                         <button
                           onClick={() => handleSendNotice(v.id)}
                           disabled={sendingId === v.id || v.notification_sent}

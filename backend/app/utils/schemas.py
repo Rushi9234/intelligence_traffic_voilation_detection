@@ -44,6 +44,7 @@ class ViolationCreate(BaseModel):
     fine_amount: Optional[float] = None
     output_video_url: Optional[str] = None
     notification_sent: bool = False
+    is_demo_data: bool = False
 
 
 class ViolationResponse(BaseModel):
@@ -62,6 +63,7 @@ class ViolationResponse(BaseModel):
     timestamp: datetime
     status: str = "pending"
     notification_sent: bool = False
+    is_demo_data: bool = False
 
 
 class CameraCreate(BaseModel):

@@ -114,6 +114,9 @@ async def process_video(file: UploadFile = File(...)):
     all_violations: list[dict] = []
     total_vehicles_seen = set()
     frames_processed = 0
+    # Per-job dedup set: prevents same track_id+violation_type firing more than
+    # once per video upload job (in addition to the 60s cooldown).
+    job_dedup: set = set()
 
     # Reset engine state for fresh processing
     engine._track_history.clear()
@@ -132,8 +135,12 @@ async def process_video(file: UploadFile = File(...)):
             for v in result.vehicles:
                 total_vehicles_seen.add(v.track_id)
 
-            # Run violation engine every frame
-            violations = await evaluate_violations(result, frame, location=f"Upload:{file.filename}")
+            # Run violation engine with per-job dedup set
+            violations = await evaluate_violations(
+                result, frame,
+                location=f"Upload:{file.filename}",
+                job_dedup=job_dedup,
+            )
 
             for viol in violations:
                 all_violations.append({

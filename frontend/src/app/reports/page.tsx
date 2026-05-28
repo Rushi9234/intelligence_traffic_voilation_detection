@@ -30,11 +30,15 @@ export default function ReportsPage() {
   const handleDownload = async (type: string) => {
     setLoading(type);
     try {
-      // All report types use the violations PDF endpoint (the backend generates a unified report)
       await api.reports.downloadPdf();
       toast.success("Report downloaded");
-    } catch {
-      toast.error("Failed to generate report");
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Failed to generate report";
+      if (msg.includes("Backend not reachable")) {
+        toast.error("Backend not reachable. Start the FastAPI server on port 8000.");
+      } else {
+        toast.error("Failed to generate report. Check backend is running.");
+      }
     } finally {
       setLoading(null);
     }

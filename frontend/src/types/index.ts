@@ -33,6 +33,7 @@ export interface Violation {
   timestamp: string;
   status: string;
   notification_sent?: boolean;
+  is_demo_data?: boolean;
 }
 
 export interface Camera {

@@ -2,16 +2,46 @@ const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
 async function apiFetch(path: string, options: RequestInit = {}) {
   const token = typeof window !== "undefined" ? localStorage.getItem("sb-token") : null;
-  const res = await fetch(`${API}${path}`, {
-    ...options,
-    headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...options.headers,
-    },
-  });
+  let res: Response;
+  try {
+    res = await fetch(`${API}${path}`, {
+      ...options,
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...options.headers,
+      },
+    });
+  } catch {
+    throw new Error("Backend not reachable. Please start the FastAPI server on port 8000.");
+  }
   if (!res.ok) throw new Error(await res.text());
   return res.json();
+}
+
+async function downloadBlob(url: string, filename: string): Promise<void> {
+  const token = typeof window !== "undefined" ? localStorage.getItem("sb-token") : null;
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+  } catch {
+    throw new Error("Backend not reachable. Please start the FastAPI server on port 8000.");
+  }
+  if (!res.ok) {
+    const text = await res.text().catch(() => `HTTP ${res.status}`);
+    throw new Error(text || `Request failed with status ${res.status}`);
+  }
+  const blob = await res.blob();
+  const objectUrl = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = objectUrl;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(objectUrl);
 }
 
 export const api = {
@@ -43,7 +73,7 @@ export const api = {
   },
   detect: {
     uploadVideo: async (file: File, onProgress?: (pct: number) => void): Promise<unknown> => {
-      const token = localStorage.getItem("sb-token");
+      const token = typeof window !== "undefined" ? localStorage.getItem("sb-token") : null;
       const formData = new FormData();
       formData.append("file", file);
 
@@ -59,39 +89,21 @@ export const api = {
         };
         xhr.onload = () => {
           if (xhr.status >= 200 && xhr.status < 300) {
-            resolve(JSON.parse(xhr.responseText));
+            try { resolve(JSON.parse(xhr.responseText)); }
+            catch { reject(new Error("Invalid response from server")); }
           } else {
-            reject(new Error(xhr.responseText));
+            reject(new Error(xhr.responseText || `Server error ${xhr.status}`));
           }
         };
-        xhr.onerror = () => reject(new Error("Network error"));
+        xhr.onerror = () => reject(new Error("Backend not reachable. Please start the FastAPI server on port 8000."));
         xhr.send(formData);
       });
     },
   },
   reports: {
-    downloadPdf: async () => {
-      const token = localStorage.getItem("sb-token");
-      const res = await fetch(`${API}/api/reports/violations/pdf`, {
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-      });
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url; a.download = "violations_report.pdf"; a.click();
-    },
-    downloadChallan: async (id: string, plate?: string) => {
-      const token = localStorage.getItem("sb-token");
-      const res = await fetch(`${API}/api/reports/violations/${id}/challan`, {
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-      });
-      if (!res.ok) throw new Error(await res.text());
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `challan_${plate || id}.pdf`;
-      a.click();
-    },
+    downloadPdf: () =>
+      downloadBlob(`${API}/api/reports/violations/pdf`, "violations_report.pdf"),
+    downloadChallan: (id: string, plate?: string) =>
+      downloadBlob(`${API}/api/reports/violations/${id}/challan`, `challan_${plate || id}.pdf`),
   },
 };

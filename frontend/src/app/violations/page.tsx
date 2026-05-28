@@ -58,7 +58,13 @@ export default function ViolationsPage() {
               className="flex items-center gap-2 px-3 py-2 rounded-lg glass border border-border text-slate-400 text-sm hover:text-white transition-colors disabled:opacity-50">
               <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? "animate-spin" : ""}`} />
             </button>
-            <button onClick={api.reports.downloadPdf}
+            <button onClick={async () => {
+                try { await api.reports.downloadPdf(); toast.success("Report downloaded"); }
+                catch (err: unknown) {
+                  const msg = err instanceof Error ? err.message : "";
+                  toast.error(msg.includes("Backend not reachable") ? "Backend not reachable. Start FastAPI server." : "Failed to generate report");
+                }
+              }}
               className="flex items-center gap-2 px-4 py-2 rounded-lg bg-cyan-500/10 border border-cyan-400/20 text-cyan-400 text-sm hover:bg-cyan-500/20 transition-colors">
               <Download className="w-4 h-4" /> Export PDF
             </button>
