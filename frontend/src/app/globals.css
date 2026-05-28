@@ -1,0 +1,193 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap");
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --canvas: #0a0a0a;
+  --surface-card: #1a1a1a;
+  --surface-elevated: #242424;
+  --hairline: #2a2a2a;
+  --hairline-strong: #3a3a3a;
+  --primary: #faff69;
+  --primary-active: #e6eb52;
+  --on-dark: #ffffff;
+  --body: #cccccc;
+  --muted: #888888;
+  --accent-emerald: #22c55e;
+  --accent-rose: #ef4444;
+  --accent-blue: #3b82f6;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { font-size: 16px; }
+
+body {
+  background-color: var(--canvas);
+  color: var(--body);
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: var(--canvas); }
+::-webkit-scrollbar-thumb { background: var(--hairline-strong); border-radius: 2px; }
+::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+
+/* ── Design System Utilities ── */
+
+/* Surface card — the core dark panel */
+.card {
+  background: var(--surface-card);
+  border: 1px solid var(--hairline);
+  border-radius: 12px;
+}
+
+.card-elevated {
+  background: var(--surface-elevated);
+  border: 1px solid var(--hairline);
+  border-radius: 12px;
+}
+
+/* Yellow primary button */
+.btn-primary {
+  background: var(--primary);
+  color: var(--canvas);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+  padding: 12px 20px;
+  height: 40px;
+  border-radius: 8px;
+  border: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: background 0.15s;
+  white-space: nowrap;
+}
+.btn-primary:hover { background: var(--primary-active); }
+.btn-primary:disabled { background: var(--primary-disabled); color: var(--muted); cursor: not-allowed; }
+
+/* Dark secondary button */
+.btn-secondary {
+  background: var(--surface-card);
+  color: var(--on-dark);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+  padding: 12px 20px;
+  height: 40px;
+  border-radius: 8px;
+  border: 1px solid var(--hairline-strong);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: border-color 0.15s, background 0.15s;
+  white-space: nowrap;
+}
+.btn-secondary:hover { border-color: var(--muted); background: var(--surface-elevated); }
+
+/* Text input */
+.input {
+  background: var(--surface-card);
+  color: var(--on-dark);
+  border: 1px solid var(--hairline-strong);
+  border-radius: 8px;
+  padding: 10px 14px;
+  height: 40px;
+  font-size: 14px;
+  font-family: inherit;
+  width: 100%;
+  outline: none;
+  transition: border-color 0.15s;
+}
+.input::placeholder { color: var(--muted); }
+.input:focus { border-color: var(--primary); }
+
+/* Badge pill dark */
+.badge {
+  background: var(--surface-card);
+  color: var(--on-dark);
+  font-size: 13px;
+  font-weight: 500;
+  padding: 3px 10px;
+  border-radius: 9999px;
+  border: 1px solid var(--hairline);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Badge yellow */
+.badge-yellow {
+  background: var(--primary);
+  color: var(--canvas);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  padding: 3px 10px;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+}
+
+/* Yellow CTA band */
+.cta-band {
+  background: var(--primary);
+  color: var(--canvas);
+  border-radius: 12px;
+  padding: 64px;
+}
+
+/* Stat callout — always yellow */
+.stat-number {
+  color: var(--primary);
+  font-size: 56px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -1.5px;
+}
+
+/* Display headings */
+.heading-xl { font-size: 72px; font-weight: 700; line-height: 1.05; letter-spacing: -2.5px; color: var(--on-dark); }
+.heading-lg { font-size: 56px; font-weight: 700; line-height: 1.1; letter-spacing: -2px; color: var(--on-dark); }
+.heading-md { font-size: 40px; font-weight: 700; line-height: 1.15; letter-spacing: -1.5px; color: var(--on-dark); }
+.heading-sm { font-size: 32px; font-weight: 700; line-height: 1.2; letter-spacing: -1px; color: var(--on-dark); }
+
+/* Code block */
+.code-block {
+  background: var(--surface-card);
+  border: 1px solid var(--hairline);
+  border-radius: 12px;
+  padding: 24px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 14px;
+  line-height: 1.55;
+  overflow-x: auto;
+}
+
+/* Status dots */
+.dot-green { width: 8px; height: 8px; border-radius: 50%; background: var(--accent-emerald); display: inline-block; }
+.dot-red   { width: 8px; height: 8px; border-radius: 50%; background: var(--accent-rose);    display: inline-block; }
+.dot-yellow{ width: 8px; height: 8px; border-radius: 50%; background: var(--primary);         display: inline-block; }
+
+/* Hairline divider */
+.divider { border: none; border-top: 1px solid var(--hairline); }
+
+/* Section rhythm */
+.section { padding-top: 96px; padding-bottom: 96px; }
+
+/* Responsive heading */
+@media (max-width: 768px) {
+  .heading-xl { font-size: 36px; letter-spacing: -1px; }
+  .heading-lg { font-size: 32px; letter-spacing: -1px; }
+  .heading-md { font-size: 28px; }
+  .stat-number { font-size: 40px; }
+}
