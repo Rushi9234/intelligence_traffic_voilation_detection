@@ -65,3 +65,20 @@ yarn-error.log*
 # Demo videos and duplicate backend model folder
 backend/*.mp4
 backend/ai-engine/
+
+# Local model backup
+ai-engine/best_old.pt
+
+# Uploaded demo videos
+backend/uploads/*
+!backend/uploads/.gitkeep
+
+# Generated output videos/proofs
+backend/outputs/videos/*
+backend/outputs/proofs/*
+!backend/outputs/videos/.gitkeep
+!backend/outputs/proofs/.gitkeep
+
+# Environment files
+backend/.env
+frontend/.env.local
