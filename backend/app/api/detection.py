@@ -76,11 +76,15 @@ async def live_feed():
 
 
 # ── Video upload processing ───────────────────────────────────
+FRAME_SKIP = 3        # process every Nth frame
+MAX_FRAMES = 600      # cap for demo safety
+
+
 @router.post("/video")
 async def process_video(file: UploadFile = File(...)):
     """
-    Accept uploaded video, process frame-by-frame with YOLO+DeepSORT+EasyOCR,
-    detect violations, save annotated output video, return summary JSON.
+    Accept uploaded video, process every FRAME_SKIP-th frame (default 3),
+    up to MAX_FRAMES (default 600). Detects violations, saves annotated output.
     """
     if not file.filename:
         raise HTTPException(400, "No file provided")
@@ -114,8 +118,7 @@ async def process_video(file: UploadFile = File(...)):
     all_violations: list[dict] = []
     total_vehicles_seen = set()
     frames_processed = 0
-    # Per-job dedup set: prevents same track_id+violation_type firing more than
-    # once per video upload job (in addition to the 60s cooldown).
+    raw_frame_index = 0
     job_dedup: set = set()
 
     # Reset engine state for fresh processing
@@ -123,19 +126,34 @@ async def process_video(file: UploadFile = File(...)):
     engine._speed_history.clear()
     engine._frame_count = 0
 
+    print(f"[video] Starting: {file.filename} | total_frames={total_frames_in_video} | skip={FRAME_SKIP} | max={MAX_FRAMES}")
+
     try:
         while True:
             ret, frame = cap.read()
             if not ret:
                 break
 
+            raw_frame_index += 1
+
+            # Frame skipping — only process every FRAME_SKIP-th frame
+            if raw_frame_index % FRAME_SKIP != 0:
+                writer.write(frame)  # write original (unprocessed) to keep video smooth
+                continue
+
             frames_processed += 1
+            if frames_processed > MAX_FRAMES:
+                print(f"[video] MAX_FRAMES ({MAX_FRAMES}) reached — stopping early")
+                break
+
+            if frames_processed % 50 == 0:
+                print(f"[video] Progress: {frames_processed} processed / {raw_frame_index} raw frames")
+
             result = engine.process_frame(frame)
 
             for v in result.vehicles:
                 total_vehicles_seen.add(v.track_id)
 
-            # Run violation engine with per-job dedup set
             violations = await evaluate_violations(
                 result, frame,
                 location=f"Upload:{file.filename}",
